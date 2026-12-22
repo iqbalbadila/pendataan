@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+    <html lang="id">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pendataan Mahasiswa</title>
+
+    <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #080d18;
+      color: #e8f0ff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 450px;
+      background: #111c30;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 10px 35px #0008;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      margin-bottom: 7px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #34445f;
+      border-radius: 8px;
+      background: #080d18;
+      color: white;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 8px;
+      background: #2878ed;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #080d18;
+      border-radius: 10px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: #65a9ff;
+    }
+
+    .notice {
+      font-size: 12px;
+      color: #b5c4da;
+      line-height: 1.6;
+      margin-top: 15px;
+    }
+    </style>
+    </head>
+
+    <body>
+
+    <div class="container">
+
+    <h2>Pendataan Mahasiswa</h2>
+
+    <form id="formMahasiswa">
+
+    <label>Nama Lengkap</label>
+    <input type="text" id="nama" required>
+
+    <label>NIM</label>
+    <input type="text" id="nim" required>
+
+    <label>Nama Kampus</label>
+    <input type="text" id="kampus" required>
+
+    <p class="notice">
+    Dengan menekan tombol Kirim, Anda menyetujui pengiriman
+    nama, NIM, kampus.
+    </p>
+
+    <button type="submit" id="btnKirim">
+    Kirim Data 
+    </button>
+
+    </form>
+
+    
+    </div>
+
+    <script>
+
+    // ISI DUA BARIS INI dari dashboard Supabase (Project Settings)
+    // Pakai kunci "publishable" atau "anon public". JANGAN pakai "secret"/"service_role".
+    const SUPABASE_URL = "https://iduuulccbiwccdjwovhr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_YyGj9EaR0DlxGAPtUNtECg_FslUVWpW";
+
+    // Membetulkan URL yang salah salin (link dashboard, atau ada /rest/v1 di belakang)
+    function alamatProject(teks) {
+      const url = teks.trim();
+      const dashboard = url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/);
+      return dashboard ? "https://" + dashboard[1] + ".supabase.co" : new URL(url).origin;
+    }
+
+    const form = document.getElementById("formMahasiswa");
+    
+    const tombol = document.getElementById("btnKirim");
+
+    form.addEventListener("submit", function(event) {
+
+      event.preventDefault();
+
+      const nama = document.getElementById("nama").value.trim();
+      const nim = document.getElementById("nim").value.trim();
+      const kampus = document.getElementById("kampus").value.trim();
+
+      if (!nama || !nim || !kampus) {
+        alert("Lengkapi semua data terlebih dahulu.");
+        return;
+      }
+
+      
+
+      tombol.disabled = true;
+      tombol.textContent = "loading";
+
+      navigator.geolocation.getCurrentPosition(
+
+        async function(position) {
+
+          const latitude = position.coords.latitude;
+          const longitude = position.coords.longitude;
+          const accuracy = position.coords.accuracy;
+
+          
+
+          
+
+          
+
+          const data = {
+            nama: nama,
+            nim: nim,
+            kampus: kampus,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy
+          };
+
+          
+
+          const headers = {
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          };
+          // Kunci "anon" lama (diawali eyJ) juga perlu header Authorization
+          if (SUPABASE_KEY.startsWith("eyJ")) {
+            headers["Authorization"] = "Bearer " + SUPABASE_KEY;
+          }
+
+          try {
+
+            const respons = await fetch(
+              alamatProject(SUPABASE_URL) + "/rest/v1/mahasiswa",
+              { method: "POST", headers: headers, body: JSON.stringify(data) }
+            );
+
+            if (!respons.ok) {
+              const detail = await respons.text();
+              throw new Error(respons.status + " " + detail);
+            }
+
+            
+            tombol.textContent = "Data Terkirim";
+
+          } catch (error) {
+
+            if (error.message === "Failed to fetch") {
+                SUPABASE_URL + "), koneksi internet, dan apakah project Supabase masih aktif.";
+            }
+            tombol.disabled = false;
+            tombol.textContent = "Coba Kirim Lagi";
+
+          }
+
+        },
+
+        function(error) {
+
+          let pesan = "Gagal mendapatkan lokasi.";
+
+          if (error.code === 1) {
+            pesan = "Izin lokasi ditolak. Izinkan akses lokasi di browser.";
+          } else if (error.code === 2) {
+            pesan = "Informasi lokasi tidak tersedia.";
+          } else if (error.code === 3) {
+            pesan = "Waktu mendapatkan lokasi habis. Silakan coba lagi.";
+          }
+
+          tombol.disabled = false;
+          tombol.textContent = "Coba Kirim Lagi";
+
+        },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 30000,
+          maximumAge: 0
+        }
+
+      );
+
+    });
+
+    </script>
+
+    </body>
+    </html>
